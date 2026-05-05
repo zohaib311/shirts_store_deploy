@@ -29,7 +29,8 @@
                 <a href={{ route('products') }} wire:navigate class="block px-4 py-2 rounded-lg hover:bg-gray-800">👕
                     Products</a>
                 <a href="#" class="block px-4 py-2 rounded-lg hover:bg-gray-800">📂 Categories</a>
-                <a href="#" class="block px-4 py-2 rounded-lg hover:bg-gray-800">🛒 Orders</a>
+                <a href="{{ route('product.manageOrders') }}" wire:navigate
+                    class="block px-4 py-2 rounded-lg hover:bg-gray-800">🛒 Orders</a>
                 <a href="#" class="block px-4 py-2 rounded-lg hover:bg-gray-800">👤 Users</a>
             </nav>
 

@@ -30,11 +30,12 @@ class GoogleController extends Controller
 
             $googleUser = Socialite::driver('google')->user();
 
+
             // Find existing user
             $user = User::where('email', $googleUser->email)->first();
 
             if (!$user) {
-                $user = User::create([
+                $user = User::updateOrCreate([
                     'google_id' => $googleUser->id,
                     'name' => $googleUser->name,
                     'email' => $googleUser->email,

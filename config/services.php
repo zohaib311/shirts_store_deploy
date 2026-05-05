@@ -48,4 +48,10 @@ return [
         'redirect' => env('GOOGLE_AUTH_CLIENT_REDIRECT'),
     ],
 
+    'facebook' => [
+        'client_id' => env('FACEBOOK_AUTH_CLIENT_ID'),
+        'client_secret' => env('FACEBOOK_AUTH_CLIENT_SECRET'),
+        'redirect' => env('FACEBOOK_AUTH_CLIENT_REDIRECT'),
+    ],
+
 ];

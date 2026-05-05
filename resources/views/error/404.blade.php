@@ -61,5 +61,7 @@
  <div class="container">
      <h1 class="bg-red-500 text-white p-5">404</h1>
      <p>Oops! The page you're looking for doesn't exist.</p>
-     <a href="/" class="btn">Go Home</a>
+     {{-- <button onclick="window.history.back()" class="btn">Go Back</button> --}}
+     <a href="javascript:history.back()" class="btn">Go Back</a>
+
  </div>

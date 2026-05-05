@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->string('google_id')->nullable();
+            $table->string('facebook_id')->nullable();
         });
     }
 
@@ -23,7 +24,9 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->dropColumn([
-                'google_id'
+                'google_id',
+                'facebook_id'
+
             ]);
         });
     }

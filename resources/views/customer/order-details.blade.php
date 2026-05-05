@@ -9,14 +9,14 @@
 
     <section class="py-12 bg-gray-50 min-h-[60vh]">
         <div class="max-w-7xl mx-auto px-6 space-y-8">
-            
+
 
             <div class="grid lg:grid-cols-3 gap-8">
                 <div class="lg:col-span-2 rounded-2xl bg-white border border-gray-200 shadow-sm p-6">
                     <h2 class="text-xl font-semibold text-gray-900">Ordered Items</h2>
 
                     @php
-                        $items = is_array($order->cart_payload) ? $order->cart_payload : [];
+                        $items = isset($order) && is_array($order->cart_payload) ? $order->cart_payload : [];
                     @endphp
 
                     @if (empty($items))
@@ -48,9 +48,11 @@
                         <div class="flex justify-between text-gray-600"><span>Order
                                 #</span><span>{{ $order->order_number }}</span></div>
                         <div class="flex justify-between text-gray-600">
-                            <span>Date</span><span>{{ $order->created_at?->format('M d, Y h:i A') }}</span></div>
+                            <span>Date</span><span>{{ $order->created_at?->format('M d, Y h:i A') }}</span>
+                        </div>
                         <div class="flex justify-between text-gray-600">
-                            <span>Items</span><span>{{ $order->items_count }}</span></div>
+                            <span>Items</span><span>{{ $order->items_count }}</span>
+                        </div>
                         <div class="flex justify-between text-gray-600">
                             <span>Payment</span><span>{{ ucwords(str_replace('_', ' ', $order->payment_method)) }}</span>
                         </div>
@@ -59,7 +61,8 @@
                         <div class="flex justify-between text-gray-600"><span>Order
                                 Status</span><span>{{ ucfirst($order->order_status) }}</span></div>
                         <div class="border-t border-gray-100 pt-2 flex justify-between text-base font-bold text-gray-900">
-                            <span>Total</span><span>${{ number_format((float) $order->total_amount, 2) }}</span></div>
+                            <span>Total</span><span>${{ number_format((float) $order->total_amount, 2) }}</span>
+                        </div>
                     </div>
 
                     <a href="{{ route('customer.orders') }}" wire:navigate

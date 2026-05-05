@@ -53,7 +53,7 @@
                     </div>
                 @endif
 
-                <form method="POST" action={{ route('loginCheck') }} class="my-6 space-y-4">
+                <form method="POST" action={{ route('loginCheck') }} class="mt-6 space-y-4">
                     @csrf
 
                     <div>
@@ -86,10 +86,16 @@
                         Login
                     </button>
                 </form>
-                <a href="{{ route('getRequest') }}" type="submit"
-                    class="my-6 rounded-lg bg-red-600 px-4 py-2.5 font-semibold text-white transition hover:bg-red-800">
-                    Continue with Google
-                </a>
+                <div class="flex items-center flex-wrap w-full gap-3">
+                    <a href="{{ route('getRequest') }}" type="submit"
+                        class=" text-center my-6 w-56 rounded-lg bg-red-600 px-4 py-2.5 font-semibold text-white transition hover:bg-red-800">
+                        Continue with Google
+                    </a>
+                    <a href="{{ route('getFacebookRequest') }}" type="submit"
+                        class="text-center my-6 w-57 rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-800">
+                        Continue with Facebook
+                    </a>
+                </div>
 
                 <p class="mt-6 text-center text-sm text-gray-600">
                     No account?
