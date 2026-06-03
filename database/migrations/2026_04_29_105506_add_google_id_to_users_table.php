@@ -14,6 +14,9 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->string('google_id')->nullable();
             $table->string('facebook_id')->nullable();
+            $table->string('otp')->nullable();
+            $table->timestamp('otp_expires_at')->nullable();
+            $table->boolean('is_verified')->default(true);
         });
     }
 
@@ -25,8 +28,10 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->dropColumn([
                 'google_id',
-                'facebook_id'
-
+                'facebook_id',
+                'otp',
+                'otp_expires_at',
+                'is_verified'
             ]);
         });
     }

@@ -25,7 +25,7 @@ class FacebookController extends Controller
             // ❗ Check if user cancelled login
             if (!$request->has('code')) {
                 return redirect()->route('loginPage')
-                    ->with('login_error', 'Facebook login was cancelled');
+                    ->with('message', 'Facebook login was cancelled');
             }
 
             $facebookUser = Socialite::driver('facebook')->user();
@@ -61,7 +61,7 @@ class FacebookController extends Controller
             Log::error('Facebook Login Error: ' . $e->getMessage());
 
             return redirect()->route('loginPage')
-                ->with('login_error', 'Facebook login failed. Please try again.');
+                ->with('message', 'Facebook login failed. Please try again.');
         }
     }
 }

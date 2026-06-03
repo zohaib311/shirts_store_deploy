@@ -18,7 +18,10 @@ class User extends Authenticatable
         'password',
         'role',
         'google_id',
-        'facebook_id'
+        'facebook_id',
+        'otp',
+        'otp_expires_at',
+        'is_verified',
 
     ];
 

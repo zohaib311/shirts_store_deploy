@@ -25,7 +25,7 @@ class GoogleController extends Controller
             // ❗ Check if user cancelled login
             if (!$request->has('code')) {
                 return redirect()->route('loginPage')
-                    ->with('login_error', 'Google login was cancelled');
+                    ->with('message', 'Google login was cancelled');
             }
 
             $googleUser = Socialite::driver('google')->user();
@@ -35,19 +35,31 @@ class GoogleController extends Controller
             $user = User::where('email', $googleUser->email)->first();
 
             if (!$user) {
-                $user = User::updateOrCreate([
+                $user = User::create([
                     'google_id' => $googleUser->id,
                     'name' => $googleUser->name,
                     'email' => $googleUser->email,
-                    'password' => bcrypt(Str::random(16))
+                    'password' => bcrypt(Str::random(16)),
                 ]);
-                Mail::to($user["email"])->send(new WelcomeUserMail($user));
+            } elseif (!$user->google_id) {
+                $user->google_id = $googleUser->id;
+                $user->save();
             }
 
             Auth::login($user);
 
+            // Do not block login if SMTP is down.
+            try {
+                Mail::to($user->email)->send(new WelcomeUserMail([
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ]));
+            } catch (\Exception $mailException) {
+                Log::warning('Google welcome email failed: ' . $mailException->getMessage());
+            }
+
             if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard');
+                return redirect()->route('admin');
             }
 
             return redirect()->route('customer.dashboard');
@@ -57,7 +69,7 @@ class GoogleController extends Controller
             Log::error('Google Login Error: ' . $e->getMessage());
 
             return redirect()->route('loginPage')
-                ->with('login_error', 'Google login failed. Please try again.');
+                ->with('message', 'Google login failed. Please try again.');
         }
     }
 }

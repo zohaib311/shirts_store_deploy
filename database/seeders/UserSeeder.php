@@ -18,6 +18,7 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('admin123'),
                 'created_at' => now(),
                 'updated_at' => now(),
+                'is_verified ' => true,
             ],
             [
                 'name' => 'Customer',
@@ -26,6 +27,8 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('customer123'),
                 'created_at' => now(),
                 'updated_at' => now(),
+                'is_verified ' => true,
+
             ],
             [
                 'name' => 'Customer_One',
@@ -34,6 +37,8 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('customer1234'),
                 'created_at' => now(),
                 'updated_at' => now(),
+                'is_verified ' => true,
+
             ],
         ]);
     }

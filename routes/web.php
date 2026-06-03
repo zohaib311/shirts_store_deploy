@@ -4,6 +4,7 @@ use App\Http\Controllers\Frontend\AdminDashboardController;
 use App\Http\Controllers\Frontend\Auth\AuthController;
 use App\Http\Controllers\Frontend\Auth\FacebookController;
 use App\Http\Controllers\Frontend\Auth\GoogleController;
+use App\Http\Controllers\Frontend\Auth\OtpVerifyController;
 use App\Http\Controllers\Frontend\Orders\CheckoutController;
 use App\Http\Controllers\Frontend\Orders\OrderController;
 use App\Http\Controllers\Frontend\CustomerController;
@@ -21,6 +22,14 @@ use Illuminate\Support\Facades\Route;
 // Route::get('/', function () {
 //     return view('pages.home.home');
 // })->name('homePage');
+
+// Route::get('', function () {
+//     return view('pages.auth.otp-verify');
+// })->name('optVerifyPage');
+
+Route::get('/otp/check', [OtpVerifyController::class, 'otpCheck'])->name('optVerifyPage');
+Route::post('/otp/verify', [OtpVerifyController::class, 'verify'])->name('otp.verify');
+Route::post('/otp/resend', [OtpVerifyController::class, 'resend'])->name('otp.resend');
 
 
 
@@ -73,6 +82,7 @@ Route::post('payments/stripe/webhook', [StripeWebhookController::class, 'handle'
 Route::get('/about', [ViewController::class, 'index'])->name('aboutPage');
 
 
+
 Route::prefix('admin')->middleware('isAuthenticated:admin')->group(function () {
     // Route::view('/dashboard', 'admin.layout.pages.dashboard')->name('admin');
     Route::get('/dashboard', [AdminDashboardController::class, 'manageDashStats'])->name('admin');
@@ -80,6 +90,7 @@ Route::prefix('admin')->middleware('isAuthenticated:admin')->group(function () {
     Route::get('/product/{id}/edit', [ShirtController::class, 'edit'])->name('product.edit');
     Route::get('/orders', [ManageOrderController::class, 'manageOrders'])->name('product.manageOrders');
     Route::get('/{id}/orders-details', [ManageOrderController::class, 'orderDetails'])->name('product.orderDetails');
+    Route::patch('/orders/{id}/status', [ManageOrderController::class, 'updateStatus'])->name('admin.orders.status');
     // Route::get('/product/{id}/edit', [ShirtController::class, 'edit'])->name('product.edit');
     Route::post('/product/{id}/update', [ShirtController::class, 'update'])->name('product.update');
     Route::get('/product/delete/{id}', [ShirtController::class, 'delete'])->name('product.delete');

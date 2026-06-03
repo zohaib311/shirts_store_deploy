@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Hash;
 
 class CustomerController extends Controller
 {
-    private const ORDER_STATUS_FILTERS = ['active', 'canceled', 'pending', 'completed'];
+    private const ORDER_STATUS_FILTERS = Order::ORDER_STATUSES;
 
     private function currentUser(): User
     {
@@ -32,9 +32,11 @@ class CustomerController extends Controller
         $stats = [
             'total_orders' => (clone $ordersQuery)->count(),
             'total_items' => (int) (clone $ordersQuery)->sum('items_count'),
-            'pending_orders' => (clone $ordersQuery)->where('order_status', 'pending')->count(),
-            'canceled_orders' => (clone $ordersQuery)->where('order_status', 'canceled')->count(),
-            'completed_orders' => (clone $ordersQuery)->where('order_status', 'completed')->count(),
+            'pending_orders' => (clone $ordersQuery)->where('order_status', Order::STATUS_PENDING)->count(),
+            'processing_orders' => (clone $ordersQuery)->where('order_status', Order::STATUS_PROCESSING)->count(),
+            'shipped_orders' => (clone $ordersQuery)->where('order_status', Order::STATUS_SHIPPED)->count(),
+            'delivered_orders' => (clone $ordersQuery)->where('order_status', Order::STATUS_DELIVERED)->count(),
+            'canceled_orders' => (clone $ordersQuery)->where('order_status', Order::STATUS_CANCELED)->count(),
             'total_spent' => (float) (clone $ordersQuery)->sum('total_amount'),
         ];
 

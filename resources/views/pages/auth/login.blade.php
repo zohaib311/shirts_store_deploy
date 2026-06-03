@@ -37,9 +37,9 @@
                 <p class="mt-1 text-sm text-gray-600">Enter your account credentials to continue.</p>
 
 
-                @if (session('login_error'))
+                @if (session('message'))
                     <div class="mt-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 text-sm">
-                        {{ session('login_error') }}
+                        {{ session('message') }}
                     </div>
                 @endif
 

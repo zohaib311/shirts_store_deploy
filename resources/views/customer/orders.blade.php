@@ -5,7 +5,15 @@
 @endsection()
 
 @section('customerContent')
-
+    @php
+        $statusClasses = [
+            'pending' => 'bg-amber-100 text-amber-700',
+            'processing' => 'bg-cyan-100 text-cyan-700',
+            'shipped' => 'bg-blue-100 text-blue-700',
+            'delivered' => 'bg-emerald-100 text-emerald-700',
+            'canceled' => 'bg-rose-100 text-rose-700',
+        ];
+    @endphp
 
     <section class="py-12 bg-gray-50 min-h-[60vh]">
         <div class="max-w-7xl mx-auto px-6 space-y-8">
@@ -30,6 +38,10 @@
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @foreach ($orders as $order)
+                                    @php
+                                        $statusClass =
+                                            $statusClasses[$order->order_status] ?? $statusClasses['pending'];
+                                    @endphp
                                     <tr>
                                         <td class="px-6 py-4 font-semibold text-gray-900">{{ $order->order_number }}</td>
                                         <td class="px-6 py-4 text-gray-600">{{ $order->created_at?->format('M d, Y') }}</td>
@@ -39,8 +51,7 @@
                                         <td class="px-6 py-4 text-gray-600">
                                             {{ ucwords(str_replace('_', ' ', $order->payment_method)) }}</td>
                                         <td class="px-6 py-4">
-                                            <span
-                                                class="px-3 py-1 rounded-full text-xs font-semibold {{ $order->order_status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                            <span class="px-3 py-1 rounded-full text-xs font-semibold {{ $statusClass }}">
                                                 {{ ucfirst($order->order_status) }}
                                             </span>
                                         </td>
@@ -61,4 +72,14 @@
             </div>
         </div>
     </section>
+@endsection
+
+@section('scripts')
+    <script>
+        (() => {
+            setTimeout(() => {
+                window.location.reload();
+            }, 30000);
+        })();
+    </script>
 @endsection

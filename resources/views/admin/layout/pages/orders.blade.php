@@ -8,16 +8,25 @@
 
     @php
         $ordersCollection = $manageOrders ? $manageOrders->getCollection() : collect($manageOrders);
+        $statusOptions = \App\Models\Order::ORDER_STATUSES;
 
         $stats = [
             'total' => $ordersCollection->count(),
-            'pending' => $ordersCollection->where('payment_status', 'canceled')->count(),
-            'processing' => $ordersCollection->where('order_status', 'active')->count(),
+            'pending' => $ordersCollection->where('order_status', \App\Models\Order::STATUS_PENDING)->count(),
+            'processing' => $ordersCollection->where('order_status', \App\Models\Order::STATUS_PROCESSING)->count(),
+            'shipped' => $ordersCollection->where('order_status', \App\Models\Order::STATUS_SHIPPED)->count(),
+            'delivered' => $ordersCollection->where('order_status', \App\Models\Order::STATUS_DELIVERED)->count(),
             'revenue' => $ordersCollection->sum(fn($row) => (float) ($row->total_amount ?? 0)),
         ];
     @endphp
 
     <div class="space-y-6">
+        @if (session('order_status_message'))
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-700">
+                {{ session('order_status_message') }}
+            </div>
+        @endif
+
         <div
             class="overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 p-6 text-white shadow-lg">
             <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -38,31 +47,36 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <p class="text-sm text-slate-500">Total Orders</p>
                 <h3 class="mt-2 text-3xl font-bold text-slate-800">{{ number_format((int) $stats['total']) }}</h3>
             </div>
 
-            <div class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
-                <p class="text-sm text-red-700">Cancelled</p>
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+                <p class="text-sm text-amber-700">Pending</p>
                 <h3 class="mt-2 text-3xl font-bold text-amber-800">{{ number_format((int) $stats['pending']) }}</h3>
             </div>
 
-            {{-- <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
-                <p class="text-sm text-amber-700">Cancelled</p>
-                <h3 class="mt-2 text-3xl font-bold text-amber-800">{{ number_format((int) $stats['pending']) }}</h3>
-            </div> --}}
-
             <div class="rounded-2xl border border-cyan-200 bg-cyan-50 p-5 shadow-sm">
-                <p class="text-sm text-cyan-700">Active</p>
+                <p class="text-sm text-cyan-700">Processing</p>
                 <h3 class="mt-2 text-3xl font-bold text-cyan-800">{{ number_format((int) $stats['processing']) }}</h3>
             </div>
 
-            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-                <p class="text-sm text-emerald-700">Revenue</p>
-                <h3 class="mt-2 text-3xl font-bold text-emerald-800">${{ number_format((float) $stats['revenue'], 2) }}</h3>
+            <div class="rounded-2xl border border-blue-200 bg-blue-50 p-5 shadow-sm">
+                <p class="text-sm text-blue-700">Shipped</p>
+                <h3 class="mt-2 text-3xl font-bold text-blue-800">{{ number_format((int) $stats['shipped']) }}</h3>
             </div>
+
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+                <p class="text-sm text-emerald-700">Delivered</p>
+                <h3 class="mt-2 text-3xl font-bold text-emerald-800">{{ number_format((int) $stats['delivered']) }}</h3>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+            <p class="text-sm text-emerald-700">Revenue</p>
+            <h3 class="mt-2 text-3xl font-bold text-emerald-800">${{ number_format((float) $stats['revenue'], 2) }}</h3>
         </div>
 
         <div class="rounded-2xl bg-white p-4 shadow-sm">
@@ -77,11 +91,13 @@
                     <select name="status"
                         class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
                         <option value="">All Status</option>
-                        <option value="pending">Pending</option>
-                        <option value="processing">Processing</option>
-                        <option value="shipped">Shipped</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="cancelled">Cancelled</option>
+                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
+                        <option value="processing" {{ request('status') === 'processing' ? 'selected' : '' }}>Processing
+                        </option>
+                        <option value="shipped" {{ request('status') === 'shipped' ? 'selected' : '' }}>Shipped</option>
+                        <option value="delivered" {{ request('status') === 'delivered' ? 'selected' : '' }}>Delivered
+                        </option>
+                        <option value="canceled" {{ request('status') === 'canceled' ? 'selected' : '' }}>Canceled</option>
                     </select>
                 </div>
 
@@ -89,9 +105,13 @@
                     <select name="payment"
                         class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
                         <option value="">All Payments</option>
-                        <option value="paid">Paid</option>
-                        <option value="unpaid">Unpaid</option>
-                        <option value="refunded">Refunded</option>
+                        <option value="paid" {{ request('payment') === 'paid' ? 'selected' : '' }}>Paid</option>
+                        <option value="pending" {{ request('payment') === 'pending' ? 'selected' : '' }}>Pending</option>
+                        <option value="failed" {{ request('payment') === 'failed' ? 'selected' : '' }}>Failed</option>
+                        <option value="canceled" {{ request('payment') === 'canceled' ? 'selected' : '' }}>Canceled
+                        </option>
+                        <option value="refunded" {{ request('payment') === 'refunded' ? 'selected' : '' }}>Refunded
+                        </option>
                     </select>
                 </div>
 
@@ -132,19 +152,21 @@
                         @forelse ($manageOrders as $order)
                             @php
                                 $status = strtolower((string) ($order->order_status ?? 'pending'));
-                                $paymentStatus = strtolower((string) ($order->payment_status ?? 'unpaid'));
+                                $paymentStatus = strtolower((string) ($order->payment_status ?? 'pending'));
 
                                 $statusBadge = match ($status) {
                                     'delivered' => 'bg-emerald-100 text-emerald-700',
                                     'shipped' => 'bg-blue-100 text-blue-700',
                                     'processing' => 'bg-cyan-100 text-cyan-700',
-                                    'cancelled' => 'bg-red-100 text-red-700',
+                                    'canceled' => 'bg-red-100 text-red-700',
                                     default => 'bg-amber-100 text-amber-700',
                                 };
 
                                 $paymentBadge = match ($paymentStatus) {
                                     'paid' => 'bg-emerald-100 text-emerald-700',
                                     'refunded' => 'bg-violet-100 text-violet-700',
+                                    'canceled' => 'bg-rose-100 text-rose-700',
+                                    'failed' => 'bg-rose-100 text-rose-700',
                                     default => 'bg-rose-100 text-rose-700',
                                 };
 
@@ -163,7 +185,7 @@
 
                             <tr class="hover:bg-slate-50">
                                 <td class="px-5 py-4 font-semibold text-slate-900">{{ $orderNo }}</td>
-                                <td class="px-5 py-4 text-slate-700">{{ $customerName }}</td>
+                                <td class="px-5 py-4 text-slate-700">{{ $order->full_name ?? $customerName }}</td>
                                 <td class="px-5 py-4 text-slate-600">{{ $order->created_at?->format('M d, Y') ?? '--' }}
                                 </td>
                                 <td class="px-5 py-4 text-slate-700">{{ $itemsCount }}</td>
@@ -183,16 +205,13 @@
                                     <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $statusBadge }}">
                                         {{ ucfirst($status) }}
                                     </span>
+
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex flex-wrap gap-2">
                                         <a href="{{ Route('product.orderDetails', $order->id) }}" wire:navigate
                                             class="rounded-lg bg-indigo-100 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-200">
                                             View
-                                        </a>
-                                        <a href="#"
-                                            class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200">
-                                            Update
                                         </a>
                                     </div>
                                 </td>
@@ -208,9 +227,9 @@
                 </table>
             </div>
 
-            @if (isset($orders) && is_object($orders) && method_exists($orders, 'links'))
+            @if (isset($manageOrders) && is_object($manageOrders) && method_exists($manageOrders, 'links'))
                 <div class="border-t border-slate-100 p-5">
-                    {{ $orders->links() }}
+                    {{ $manageOrders->links() }}
                 </div>
             @endif
         </div>

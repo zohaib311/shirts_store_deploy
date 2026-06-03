@@ -29,6 +29,7 @@ class StripeCheckoutService
                 'order_id' => (string) $order->id,
                 'order_number' => $order->order_number,
             ],
+            'expand' => ['payment_intent'],
         ]);
 
         if (!$session->url) {

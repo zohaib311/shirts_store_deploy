@@ -21,7 +21,9 @@ class OrderPaymentService
 
         if ($session->payment_status === 'paid') {
             $order->payment_status = 'paid';
-            $order->order_status = $order->order_status === 'completed' ? 'completed' : 'active';
+            $order->order_status = $order->order_status === Order::STATUS_DELIVERED
+                ? Order::STATUS_DELIVERED
+                : Order::STATUS_PROCESSING;
             $order->paid_at ??= now();
         }
 
@@ -109,7 +111,7 @@ class OrderPaymentService
         return null;
     }
 
-    private function extractPaymentIntentId(Session $session): ?string
+    public function extractPaymentIntentId(Session $session): ?string
     {
         if (is_string($session->payment_intent)) {
             return $session->payment_intent;

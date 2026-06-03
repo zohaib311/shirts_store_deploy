@@ -143,6 +143,7 @@ class OrderController extends Controller
 
             $order->update([
                 'payment_reference' => $session->id,
+                'gateway_transaction_id' => $this->orderPaymentService->extractPaymentIntentId($session),
                 'gateway_payload' => $session->toArray(),
             ]);
 

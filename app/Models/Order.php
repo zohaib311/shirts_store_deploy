@@ -7,6 +7,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Order extends Model
 {
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_PROCESSING = 'processing';
+    public const STATUS_SHIPPED = 'shipped';
+    public const STATUS_DELIVERED = 'delivered';
+    public const STATUS_CANCELED = 'canceled';
+
+    public const ORDER_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_PROCESSING,
+        self::STATUS_SHIPPED,
+        self::STATUS_DELIVERED,
+        self::STATUS_CANCELED,
+    ];
+
     protected $fillable = [
         'order_number',
         'user_id',
@@ -41,5 +55,10 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(\App\Models\auth\User::class);
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return ucfirst(str_replace('_', ' ', $status));
     }
 }
