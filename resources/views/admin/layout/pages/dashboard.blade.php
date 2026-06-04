@@ -37,6 +37,35 @@
             ->implode(' ');
 
         $revenueBars = collect($monthlyPerformance)->values();
+
+        // Revenue period data
+        $dailyMaxRevenue   = max(collect($dailyPerformance)->max('revenue') ?? 0, 1);
+        $weeklyMaxRevenue  = max(collect($weeklyPerformance)->max('revenue') ?? 0, 1);
+        $dailyTotalRev     = collect($dailyPerformance)->sum('revenue');
+        $weeklyTotalRev    = collect($weeklyPerformance)->sum('revenue');
+        $monthlyTotalRev   = collect($monthlyPerformance)->sum('revenue');
+
+        // Monthly area fill
+        $monthlyAreaPoints = '0,' . $chartHeight . ' ' . $orderLinePoints . ' ' . round((count($monthlyPerformance) - 1) * $pointGap, 2) . ',' . $chartHeight;
+
+        // Daily chart (last 14 days)
+        $dailyMaxOrders  = max(collect($dailyPerformance)->max('orders') ?? 0, 1);
+        $dailyPointGap   = count($dailyPerformance) > 1 ? $chartWidth / (count($dailyPerformance) - 1) : $chartWidth;
+        $dailyLinePoints = collect($dailyPerformance)->values()
+            ->map(function ($item, $index) use ($chartHeight, $dailyPointGap, $dailyMaxOrders) {
+                return round($index * $dailyPointGap, 2) . ',' . round($chartHeight - ($item['orders'] / $dailyMaxOrders) * ($chartHeight - 24) - 12, 2);
+            })->implode(' ');
+        $dailyAreaPoints = '0,' . $chartHeight . ' ' . $dailyLinePoints . ' ' . round((count($dailyPerformance) - 1) * $dailyPointGap, 2) . ',' . $chartHeight;
+
+        // Weekly chart (last 8 weeks)
+        $weeklyMaxOrders  = max(collect($weeklyPerformance)->max('orders') ?? 0, 1);
+        $weeklyPointGap   = count($weeklyPerformance) > 1 ? $chartWidth / (count($weeklyPerformance) - 1) : $chartWidth;
+        $weeklyLinePoints = collect($weeklyPerformance)->values()
+            ->map(function ($item, $index) use ($chartHeight, $weeklyPointGap, $weeklyMaxOrders) {
+                return round($index * $weeklyPointGap, 2) . ',' . round($chartHeight - ($item['orders'] / $weeklyMaxOrders) * ($chartHeight - 24) - 12, 2);
+            })->implode(' ');
+        $weeklyAreaPoints = '0,' . $chartHeight . ' ' . $weeklyLinePoints . ' ' . round((count($weeklyPerformance) - 1) * $weeklyPointGap, 2) . ',' . $chartHeight;
+
         $statusTotal = max(collect($statusBreakdown)->sum('count'), 1);
         $statusColors = [
             'pending' => '#f59e0b',
@@ -135,45 +164,127 @@
 
         <section class="grid gap-6 xl:grid-cols-[1.45fr_0.95fr]">
             <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+
+                {{-- Header + period toggle --}}
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <h3 class="text-xl font-bold text-slate-900">Monthly Orders Trend</h3>
-                        <p class="text-sm text-slate-500">Six-month order velocity across the store.</p>
+                        <h3 class="text-xl font-bold text-slate-900">Orders Trend</h3>
+                        <p class="text-sm text-slate-500" id="chart-subtitle">Order activity over the last 14 days.</p>
                     </div>
-                    <div
-                        class="rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
-                        Last 6 Months
+                    <div class="inline-flex flex-shrink-0 items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                        <button data-chart="daily"
+                            class="chart-toggle-btn rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-sm transition-all">
+                            14 Days
+                        </button>
+                        <button data-chart="weekly"
+                            class="chart-toggle-btn rounded-lg px-4 py-1.5 text-xs font-semibold text-slate-500 transition-all hover:text-slate-700">
+                            8 Weeks
+                        </button>
+                        <button data-chart="monthly"
+                            class="chart-toggle-btn rounded-lg px-4 py-1.5 text-xs font-semibold text-slate-500 transition-all hover:text-slate-700">
+                            6 Months
+                        </button>
                     </div>
                 </div>
 
-                <div class="mt-6 overflow-x-auto">
+                {{-- ── Daily chart (default) ── --}}
+                <div id="chart-pane-daily" class="chart-pane mt-6 overflow-x-auto">
                     <svg viewBox="0 0 {{ $chartWidth }} {{ $chartHeight + 36 }}" class="h-72 min-w-[560px] w-full">
+                        <defs>
+                            <linearGradient id="grad-daily" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
                         @for ($row = 0; $row <= 4; $row++)
-                            @php
-                                $y = 12 + $row * (($chartHeight - 24) / 4);
-                            @endphp
-                            <line x1="0" y1="{{ $y }}" x2="{{ $chartWidth }}"
-                                y2="{{ $y }}" stroke="#e2e8f0" stroke-dasharray="6 6" />
+                            @php $gy = 12 + $row * (($chartHeight - 24) / 4); @endphp
+                            <line x1="0" y1="{{ $gy }}" x2="{{ $chartWidth }}" y2="{{ $gy }}"
+                                stroke="#e2e8f0" stroke-dasharray="4 4"/>
                         @endfor
+                        <polygon points="{{ $dailyAreaPoints }}" fill="url(#grad-daily)"/>
+                        <polyline fill="none" stroke="#4f46e5" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round" points="{{ $dailyLinePoints }}"/>
+                        @foreach ($dailyPerformance as $i => $item)
+                            @php
+                                $x = round($i * $dailyPointGap, 2);
+                                $y = round($chartHeight - ($item['orders'] / $dailyMaxOrders) * ($chartHeight - 24) - 12, 2);
+                            @endphp
+                            <circle cx="{{ $x }}" cy="{{ $y }}" r="4" fill="#ffffff"
+                                stroke="#4f46e5" stroke-width="2.5"/>
+                            <text x="{{ $x }}" y="{{ $chartHeight + 24 }}" text-anchor="middle"
+                                fill="#94a3b8" font-size="11" font-weight="600">{{ $item['label'] }}</text>
+                            @if ($item['orders'] > 0)
+                                <text x="{{ $x }}" y="{{ max($y - 10, 10) }}" text-anchor="middle"
+                                    fill="#4f46e5" font-size="11" font-weight="700">{{ $item['orders'] }}</text>
+                            @endif
+                        @endforeach
+                    </svg>
+                </div>
 
-                        <polyline fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"
-                            stroke-linejoin="round" points="{{ $orderLinePoints }}" />
+                {{-- ── Weekly chart ── --}}
+                <div id="chart-pane-weekly" class="chart-pane mt-6 overflow-x-auto hidden">
+                    <svg viewBox="0 0 {{ $chartWidth }} {{ $chartHeight + 36 }}" class="h-72 min-w-[560px] w-full">
+                        <defs>
+                            <linearGradient id="grad-weekly" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        @for ($row = 0; $row <= 4; $row++)
+                            @php $gy = 12 + $row * (($chartHeight - 24) / 4); @endphp
+                            <line x1="0" y1="{{ $gy }}" x2="{{ $chartWidth }}" y2="{{ $gy }}"
+                                stroke="#e2e8f0" stroke-dasharray="4 4"/>
+                        @endfor
+                        <polygon points="{{ $weeklyAreaPoints }}" fill="url(#grad-weekly)"/>
+                        <polyline fill="none" stroke="#4f46e5" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round" points="{{ $weeklyLinePoints }}"/>
+                        @foreach ($weeklyPerformance as $i => $item)
+                            @php
+                                $x = round($i * $weeklyPointGap, 2);
+                                $y = round($chartHeight - ($item['orders'] / $weeklyMaxOrders) * ($chartHeight - 24) - 12, 2);
+                            @endphp
+                            <circle cx="{{ $x }}" cy="{{ $y }}" r="5" fill="#ffffff"
+                                stroke="#4f46e5" stroke-width="2.5"/>
+                            <text x="{{ $x }}" y="{{ $chartHeight + 24 }}" text-anchor="middle"
+                                fill="#94a3b8" font-size="11" font-weight="600">{{ $item['label'] }}</text>
+                            @if ($item['orders'] > 0)
+                                <text x="{{ $x }}" y="{{ max($y - 12, 10) }}" text-anchor="middle"
+                                    fill="#4f46e5" font-size="11" font-weight="700">{{ $item['orders'] }}</text>
+                            @endif
+                        @endforeach
+                    </svg>
+                </div>
 
+                {{-- ── Monthly chart ── --}}
+                <div id="chart-pane-monthly" class="chart-pane mt-6 overflow-x-auto hidden">
+                    <svg viewBox="0 0 {{ $chartWidth }} {{ $chartHeight + 36 }}" class="h-72 min-w-[560px] w-full">
+                        <defs>
+                            <linearGradient id="grad-monthly" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        @for ($row = 0; $row <= 4; $row++)
+                            @php $gy = 12 + $row * (($chartHeight - 24) / 4); @endphp
+                            <line x1="0" y1="{{ $gy }}" x2="{{ $chartWidth }}" y2="{{ $gy }}"
+                                stroke="#e2e8f0" stroke-dasharray="4 4"/>
+                        @endfor
+                        <polygon points="{{ $monthlyAreaPoints }}" fill="url(#grad-monthly)"/>
+                        <polyline fill="none" stroke="#4f46e5" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round" points="{{ $orderLinePoints }}"/>
                         @foreach ($monthlyPerformance as $index => $item)
                             @php
                                 $x = $index * $pointGap;
                                 $y = $chartHeight - ($item['orders'] / $maxOrders) * ($chartHeight - 24) - 12;
                             @endphp
-                            <circle cx="{{ $x }}" cy="{{ $y }}" r="6" fill="#ffffff"
-                                stroke="#0f172a" stroke-width="4" />
-                            <text x="{{ $x }}" y="{{ $chartHeight + 24 }}" text-anchor="middle" fill="#64748b"
-                                font-size="12" font-weight="600">
-                                {{ $item['label'] }}
-                            </text>
-                            <text x="{{ $x }}" y="{{ max($y - 14, 12) }}" text-anchor="middle" fill="#0f172a"
-                                font-size="12" font-weight="700">
-                                {{ $item['orders'] }}
-                            </text>
+                            <circle cx="{{ $x }}" cy="{{ $y }}" r="5" fill="#ffffff"
+                                stroke="#4f46e5" stroke-width="2.5"/>
+                            <text x="{{ $x }}" y="{{ $chartHeight + 24 }}" text-anchor="middle"
+                                fill="#94a3b8" font-size="12" font-weight="600">{{ $item['label'] }}</text>
+                            @if ($item['orders'] > 0)
+                                <text x="{{ $x }}" y="{{ max($y - 12, 10) }}" text-anchor="middle"
+                                    fill="#4f46e5" font-size="12" font-weight="700">{{ $item['orders'] }}</text>
+                            @endif
                         @endforeach
                     </svg>
                 </div>
@@ -220,35 +331,94 @@
 
         <section class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
             <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div class="flex items-center justify-between">
+
+                {{-- Header + toggle --}}
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <h3 class="text-xl font-bold text-slate-900">Revenue Snapshot</h3>
-                        <p class="text-sm text-slate-500">Month-by-month revenue comparison.</p>
+                        <p class="text-sm text-slate-500" id="rev-subtitle">Revenue over the last 14 days.</p>
                     </div>
-                    <div class="text-right">
-                        <p class="text-xs uppercase tracking-[0.25em] text-slate-400">Gross</p>
-                        <p class="text-lg font-bold text-emerald-700">${{ number_format((float) $stats['revenue'], 2) }}
-                        </p>
+                    <div class="flex flex-shrink-0 flex-col items-end gap-2">
+                        <div class="text-right">
+                            <p class="text-[10px] uppercase tracking-[0.2em] text-slate-400" id="rev-period-label">14 Days</p>
+                            <p class="text-lg font-bold text-emerald-700" id="rev-period-total">
+                                ${{ number_format((float) $dailyTotalRev, 2) }}
+                            </p>
+                        </div>
+                        <div class="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                            <button data-rev="daily"
+                                class="rev-toggle-btn rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm transition-all">
+                                14 Days
+                            </button>
+                            <button data-rev="weekly"
+                                class="rev-toggle-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 transition-all hover:text-slate-700">
+                                8 Weeks
+                            </button>
+                            <button data-rev="monthly"
+                                class="rev-toggle-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 transition-all hover:text-slate-700">
+                                6 Months
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    @foreach ($revenueBars as $item)
-                        @php
-                            $height = max(($item['revenue'] / $maxRevenue) * 140, 12);
-                        @endphp
-                        <div class="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                            <div class="flex h-36 items-end">
-                                <div class="w-full rounded-t-2xl bg-gradient-to-t from-emerald-500 via-cyan-400 to-sky-300"
-                                    style="height: {{ $height }}px;"></div>
+                {{-- ── Daily revenue bars (14 days, default) ── --}}
+                <div id="rev-pane-daily" class="rev-pane mt-6">
+                    <div class="grid grid-cols-7 gap-1.5">
+                        @foreach ($dailyPerformance as $item)
+                            @php $h = max(($item['revenue'] / $dailyMaxRevenue) * 64, $item['revenue'] > 0 ? 6 : 2); @endphp
+                            <div class="flex flex-col items-center gap-1.5">
+                                <div class="flex w-full h-16 items-end">
+                                    <div class="w-full rounded-t-xl bg-gradient-to-t from-emerald-500 via-cyan-400 to-sky-300 transition-all"
+                                        style="height: {{ $h }}px;"></div>
+                                </div>
+                                <span class="text-[10px] font-semibold text-slate-500">{{ $item['label'] }}</span>
+                                @if ($item['revenue'] > 0)
+                                    <span class="text-[9px] text-emerald-600 font-semibold leading-none">
+                                        ${{ number_format((float) $item['revenue'], 0) }}
+                                    </span>
+                                @endif
                             </div>
-                            <div class="mt-4 flex items-center justify-between">
-                                <span class="text-sm font-semibold text-slate-700">{{ $item['label'] }}</span>
-                                <span
-                                    class="text-xs text-slate-500">${{ number_format((float) $item['revenue'], 0) }}</span>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- ── Weekly revenue bars (8 weeks) ── --}}
+                <div id="rev-pane-weekly" class="rev-pane mt-6 hidden">
+                    <div class="grid grid-cols-4 gap-3">
+                        @foreach ($weeklyPerformance as $item)
+                            @php $h = max(($item['revenue'] / $weeklyMaxRevenue) * 96, $item['revenue'] > 0 ? 6 : 2); @endphp
+                            <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                                <div class="flex h-24 items-end">
+                                    <div class="w-full rounded-t-xl bg-gradient-to-t from-emerald-500 via-cyan-400 to-sky-300 transition-all"
+                                        style="height: {{ $h }}px;"></div>
+                                </div>
+                                <div class="mt-2 flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-700">{{ $item['label'] }}</span>
+                                    <span class="text-[10px] text-slate-500">${{ number_format((float) $item['revenue'], 0) }}</span>
+                                </div>
                             </div>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- ── Monthly revenue bars (6 months) ── --}}
+                <div id="rev-pane-monthly" class="rev-pane mt-6 hidden">
+                    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                        @foreach ($revenueBars as $item)
+                            @php $h = max(($item['revenue'] / $maxRevenue) * 140, 12); @endphp
+                            <div class="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                                <div class="flex h-36 items-end">
+                                    <div class="w-full rounded-t-2xl bg-gradient-to-t from-emerald-500 via-cyan-400 to-sky-300 transition-all"
+                                        style="height: {{ $h }}px;"></div>
+                                </div>
+                                <div class="mt-4 flex items-center justify-between">
+                                    <span class="text-sm font-semibold text-slate-700">{{ $item['label'] }}</span>
+                                    <span class="text-xs text-slate-500">${{ number_format((float) $item['revenue'], 0) }}</span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             </div>
 
@@ -370,4 +540,83 @@
             </div>
         </section>
     </div>
+@endsection
+
+@section('scripts')
+<script>
+    (() => {
+        const subtitles = {
+            daily:   'Order activity over the last 14 days.',
+            weekly:  'Order activity over the last 8 weeks.',
+            monthly: 'Order activity over the last 6 months.',
+        };
+
+        const activateChart = (period) => {
+            document.querySelectorAll('.chart-pane').forEach(el => el.classList.add('hidden'));
+            const pane = document.getElementById('chart-pane-' + period);
+            if (pane) pane.classList.remove('hidden');
+
+            document.querySelectorAll('.chart-toggle-btn').forEach(btn => {
+                if (btn.dataset.chart === period) {
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+
+            const subtitle = document.getElementById('chart-subtitle');
+            if (subtitle) subtitle.textContent = subtitles[period] ?? '';
+        };
+
+        // ── Revenue chart toggle ──
+        const revSubtitles = {
+            daily:   'Revenue over the last 14 days.',
+            weekly:  'Revenue over the last 8 weeks.',
+            monthly: 'Revenue over the last 6 months.',
+        };
+        const revPeriodLabels = { daily: '14 Days', weekly: '8 Weeks', monthly: '6 Months' };
+        const revTotals = {
+            daily:   '${{ number_format((float) $dailyTotalRev, 2) }}',
+            weekly:  '${{ number_format((float) $weeklyTotalRev, 2) }}',
+            monthly: '${{ number_format((float) $monthlyTotalRev, 2) }}',
+        };
+
+        const activateRevenue = (period) => {
+            document.querySelectorAll('.rev-pane').forEach(el => el.classList.add('hidden'));
+            const pane = document.getElementById('rev-pane-' + period);
+            if (pane) pane.classList.remove('hidden');
+
+            document.querySelectorAll('.rev-toggle-btn').forEach(btn => {
+                if (btn.dataset.rev === period) {
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+
+            const sub   = document.getElementById('rev-subtitle');
+            const label = document.getElementById('rev-period-label');
+            const total = document.getElementById('rev-period-total');
+            if (sub)   sub.textContent   = revSubtitles[period]    ?? '';
+            if (label) label.textContent = revPeriodLabels[period]  ?? '';
+            if (total) total.textContent = revTotals[period]        ?? '';
+        };
+
+        const initChartToggle = () => {
+            document.querySelectorAll('.chart-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', () => activateChart(btn.dataset.chart));
+            });
+            document.querySelectorAll('.rev-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', () => activateRevenue(btn.dataset.rev));
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', initChartToggle);
+        document.addEventListener('livewire:navigated', initChartToggle);
+    })();
+</script>
 @endsection

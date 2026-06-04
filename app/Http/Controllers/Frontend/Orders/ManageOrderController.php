@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Frontend\Orders;
 
 use App\Http\Controllers\Controller;
+use App\Mail\OrderStatusMail;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class ManageOrderController extends Controller
 {
@@ -54,6 +56,10 @@ class ManageOrderController extends Controller
         $order = Order::query()->findOrFail($id);
         $order->order_status = $validated['order_status'];
         $order->save();
+
+        if (in_array($validated['order_status'], ['shipped', 'delivered', 'canceled'])) {
+            Mail::to($order->email)->send(new OrderStatusMail($order));
+        }
 
         return redirect()
             ->back()

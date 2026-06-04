@@ -32,6 +32,40 @@ class AdminDashboardController extends Controller
             })
             ->values();
 
+        $dailyPerformance = collect(range(13, 0))
+            ->map(function (int $daysAgo) use ($manageDashStatsOrders) {
+                $date      = now()->subDays($daysAgo);
+                $dayKey    = $date->format('Y-m-d');
+                $dayOrders = $manageDashStatsOrders->filter(
+                    fn($order) => optional($order->created_at)->format('Y-m-d') === $dayKey
+                );
+
+                return [
+                    'label'   => $date->format('j'),
+                    'tooltip' => $date->format('D, M j'),
+                    'orders'  => $dayOrders->count(),
+                    'revenue' => (float) $dayOrders->sum('total_amount'),
+                ];
+            })
+            ->values();
+
+        $weeklyPerformance = collect(range(7, 0))
+            ->map(function (int $weeksAgo) use ($manageDashStatsOrders) {
+                $weekStart  = now()->subWeeks($weeksAgo)->startOfWeek();
+                $weekEnd    = now()->subWeeks($weeksAgo)->endOfWeek();
+                $weekOrders = $manageDashStatsOrders->filter(
+                    fn($order) => optional($order->created_at)?->between($weekStart, $weekEnd)
+                );
+
+                return [
+                    'label'   => 'W' . $weekStart->isoWeek(),
+                    'tooltip' => $weekStart->format('M d'),
+                    'orders'  => $weekOrders->count(),
+                    'revenue' => (float) $weekOrders->sum('total_amount'),
+                ];
+            })
+            ->values();
+
         $statusBreakdown = collect(Order::ORDER_STATUSES)
             ->map(function (string $status) use ($manageDashStatsOrders) {
                 return [
@@ -70,6 +104,8 @@ class AdminDashboardController extends Controller
             'manageDashStatsUsers',
             'manageDashStatsProducts',
             'monthlyPerformance',
+            'dailyPerformance',
+            'weeklyPerformance',
             'statusBreakdown',
             'paymentBreakdown',
             'categoryBreakdown',

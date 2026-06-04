@@ -103,9 +103,25 @@
             </div>
 
             <!-- Mobile Button -->
-            <div class="md:hidden">
-                <button id="menu-btn" class="text-gray-700 focus:outline-none" type="button">
-                    ☰
+            <div class="md:hidden flex items-center gap-3">
+                <a href="{{ route('cartPage') }}" wire:navigate class="relative text-gray-700">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                    </svg>
+                    <span data-cart-count
+                        class="absolute -top-2 -right-2 min-w-[18px] text-center bg-red-500 text-white text-[10px] px-1 rounded-full leading-4">
+                        0
+                    </span>
+                </a>
+                <button id="menu-btn"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-xl text-gray-600 hover:bg-gray-100 transition-colors focus:outline-none"
+                    type="button" aria-label="Open menu" aria-expanded="false">
+                    <svg id="menu-icon-open" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                    <svg id="menu-icon-close" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
                 </button>
             </div>
         </div>
@@ -156,17 +172,49 @@
 
 <script>
     (() => {
+        // Shared close-menu utility — safe to call any time.
+        const closeMobileMenu = () => {
+            const menu      = document.getElementById('mobile-menu');
+            const iconOpen  = document.getElementById('menu-icon-open');
+            const iconClose = document.getElementById('menu-icon-close');
+            const btn       = document.getElementById('menu-btn');
+            menu?.classList.add('hidden');
+            iconOpen?.classList.remove('hidden');
+            iconClose?.classList.add('hidden');
+            btn?.setAttribute('aria-expanded', 'false');
+        };
+
         const initMobileMenu = () => {
-            const btn = document.getElementById('menu-btn');
-            const menu = document.getElementById('mobile-menu');
+            const btn       = document.getElementById('menu-btn');
+            const menu      = document.getElementById('mobile-menu');
+            const iconOpen  = document.getElementById('menu-icon-open');
+            const iconClose = document.getElementById('menu-icon-close');
+            if (!btn || !menu) return;
+            // Guard: header persists across Livewire SPA navigations, so only bind once.
+            if (btn.dataset.menuBound) return;
+            btn.dataset.menuBound = '1';
 
-            if (!btn || !menu) {
-                return;
-            }
-
-            btn.onclick = () => {
-                menu.classList.toggle('hidden');
+            const openMenu = () => {
+                menu.classList.remove('hidden');
+                iconOpen?.classList.add('hidden');
+                iconClose?.classList.remove('hidden');
+                btn.setAttribute('aria-expanded', 'true');
             };
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                menu.classList.contains('hidden') ? openMenu() : closeMobileMenu();
+            });
+
+            // Close when clicking anywhere outside the header.
+            document.addEventListener('click', (e) => {
+                if (!btn.closest('header')?.contains(e.target)) closeMobileMenu();
+            });
+
+            // Close on Escape key.
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeMobileMenu();
+            });
         };
 
         const initShopHoverDropdown = () => {
@@ -255,6 +303,8 @@
         document.addEventListener('DOMContentLoaded', initMobileMenu);
         document.addEventListener('DOMContentLoaded', initShopHoverDropdown);
         document.addEventListener('DOMContentLoaded', initClickDropdowns);
+        // On Livewire SPA navigation: close the mobile menu first, then re-init dropdowns.
+        document.addEventListener('livewire:navigated', closeMobileMenu);
         document.addEventListener('livewire:navigated', initMobileMenu);
         document.addEventListener('livewire:navigated', initShopHoverDropdown);
         document.addEventListener('livewire:navigated', initClickDropdowns);

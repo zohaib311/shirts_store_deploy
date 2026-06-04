@@ -7,30 +7,31 @@
 @section('content')
     <!-- HERO SECTION -->
     <section class="relative bg-gray-100">
-        <div class="max-w-7xl mx-auto px-6 py-20 grid md:grid-cols-2 gap-10 items-center">
+        <div class="max-w-7xl mx-auto px-6 py-12 md:py-20 grid md:grid-cols-2 gap-8 md:gap-10 items-center">
 
-            <div>
+            <div class="text-center md:text-left">
                 <h1 class="text-4xl md:text-6xl font-bold text-gray-900 leading-tight">
                     Elevate Your <span class="text-indigo-600">Style</span>
                 </h1>
-                <p class="mt-6 text-gray-600 text-lg">
+                <p class="mt-5 text-gray-600 text-base md:text-lg">
                     Discover premium shirts crafted for comfort, confidence, and class.
                 </p>
 
-                <div class="mt-8 flex space-x-4">
+                <div class="mt-8 flex flex-wrap justify-center md:justify-start gap-3">
                     <a href="{{ route('shopPage') }}" wire:navigate
-                        class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition">
+                        class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition font-semibold">
                         Shop Now
                     </a>
                     <a href="{{ route('aboutPage') }}" wire:navigate
-                        class="border border-gray-300 px-6 py-3 rounded-lg hover:bg-gray-200 transition">
+                        class="border border-gray-300 px-6 py-3 rounded-lg hover:bg-gray-200 transition font-semibold">
                         Explore
                     </a>
                 </div>
             </div>
 
             <div>
-                <img src="{{ asset('images/hero.avif') }}" class="rounded-xl shadow-lg w-full object-cover h-[600px]"
+                <img src="{{ asset('images/hero.avif') }}"
+                    class="rounded-xl shadow-lg w-full object-cover h-56 sm:h-80 md:h-[500px] lg:h-[600px]"
                     alt="Hero image">
             </div>
 
@@ -49,7 +50,7 @@
                     <img src="https://images.unsplash.com/photo-1598033129183-c4f50c736f10"
                         class="rounded-xl h-80 w-full object-cover" alt="Casual Shirts">
                     <div
-                        class="absolute inset-0 bg-black bg-opacity-40 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-60 transition">
+                        class="absolute inset-0 bg-black bg-opacity-40 rounded-xl flex items-center justify-center opacity-60 md:opacity-0 md:group-hover:opacity-100 transition">
                         <h3 class="text-white text-2xl font-semibold">Casual Shirts</h3>
                     </div>
                 </div>
@@ -58,7 +59,7 @@
                     <img src="https://images.unsplash.com/photo-1541099649105-f69ad21f3246"
                         class="rounded-xl h-80 w-full object-cover" alt="Formal Shirts">
                     <div
-                        class="absolute inset-0 bg-black bg-opacity-40 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-60 transition">
+                        class="absolute inset-0 bg-black bg-opacity-40 rounded-xl flex items-center justify-center opacity-60 md:opacity-0 md:group-hover:opacity-100 transition">
                         <h3 class="text-white text-2xl font-semibold">Formal Shirts</h3>
                     </div>
                 </div>
@@ -67,7 +68,7 @@
                     <img src="{{ asset('images/product_1.jfif') }}" class="rounded-xl h-80 w-full object-cover"
                         alt="New Arrivals">
                     <div
-                        class="absolute inset-0 bg-black bg-opacity-40 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-60 transition">
+                        class="absolute inset-0 bg-black bg-opacity-40 rounded-xl flex items-center justify-center opacity-60 md:opacity-0 md:group-hover:opacity-100 transition">
                         <h3 class="text-white text-2xl font-semibold">New Arrivals</h3>
                     </div>
                 </div>

@@ -30,7 +30,6 @@ class FacebookController extends Controller
 
             $facebookUser = Socialite::driver('facebook')->user();
 
-            dd($facebookUser);
             // Find existing user
             $user = User::where('email', $facebookUser->email)->first();
             if (!$user) {

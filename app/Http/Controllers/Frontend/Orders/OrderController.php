@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Frontend\Orders;
 
 use App\Http\Controllers\Controller;
+use App\Mail\OrderConfirmationMail;
 use App\Models\Order;
+use App\Models\Shirt;
 use App\Services\Orders\OrderPaymentService;
 use App\Services\Payments\StripeCheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -43,11 +46,35 @@ class OrderController extends Controller
 
         $itemsCount = 0;
         $totalAmount = 0;
+        $validatedCart = [];
         foreach ($cart as $item) {
+            $id = (int) ($item['id'] ?? 0);
             $qty = max(1, (int) ($item['quantity'] ?? 1));
-            $price = (float) ($item['price'] ?? 0);
+
+            $shirt = Shirt::find($id);
+            if (!$shirt) {
+                return redirect()
+                    ->route('cartPage')
+                    ->with('checkout_error', 'One or more items in your cart no longer exist. Please review your cart.');
+            }
+
+            if (!$shirt->in_stock) {
+                return redirect()
+                    ->route('cartPage')
+                    ->with('checkout_error', "'{$shirt->name}' is currently out of stock. Please remove it from your cart.");
+            }
+
+            $effectivePrice = (float) ($shirt->discount_price ?? $shirt->price);
             $itemsCount += $qty;
-            $totalAmount += ($price * $qty);
+            $totalAmount += $effectivePrice * $qty;
+
+            $validatedCart[] = [
+                'id'       => $shirt->id,
+                'name'     => $shirt->name,
+                'price'    => $effectivePrice,
+                'quantity' => $qty,
+                'image'    => $shirt->image,
+            ];
         }
 
         $order = Order::create([
@@ -66,13 +93,15 @@ class OrderController extends Controller
             'order_status' => 'pending',
             'items_count' => $itemsCount,
             'total_amount' => $totalAmount,
-            'cart_payload' => $cart,
+            'cart_payload' => $validatedCart,
             'notes' => $validated['notes'] ?? null,
         ]);
 
         if ($validated['payment_method'] === 'stripe') {
-            return $this->redirectToStripeCheckout($order, $cart);
+            return $this->redirectToStripeCheckout($order, $validatedCart);
         }
+
+        Mail::to($order->email)->send(new OrderConfirmationMail($order));
 
         return redirect()
             ->route('checkoutPage')
@@ -113,6 +142,8 @@ class OrderController extends Controller
         }
 
         if ($order->payment_status === 'paid') {
+            Mail::to($order->email)->send(new OrderConfirmationMail($order));
+
             return redirect()
                 ->route('checkoutPage')
                 ->with('order_placed', true)
